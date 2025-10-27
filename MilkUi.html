@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milk Quality Classifier</title>
+    <!-- 1. Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Load Inter font --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 3. Set default font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* 4. Custom styles for selected color */
+        .color-block.selected {
+            transform: scale(1.1);
+            box-shadow: 0 0 0 3px #3b82f6;
+            z-index: 10;
+        }
+        .color-block:hover {
+            transform: scale(1.05);
+        }
+        /* 5. Custom styles for active toggle buttons */
+        .binary-toggle button.active {
+            background-color: #2563eb !important; /* Darker blue bg */
+            color: white !important; /* White text */
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* subtle shadow for active state */
+            border: 1px solid #2563eb !important; /* Matching border */
+        }
+        .binary-toggle button:not(.active) {
+            background-color: white !important; /* White bg (outline style) */
+            color: #1d4ed8 !important; /* Blue text */
+            border: 1px solid #60a5fa !important; /* Lighter blue border */
+        }
+        .binary-toggle button {
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen py-10 px-4">
+
+    <!-- Main application card --><div class="bg-white p-6 md:p-8 rounded-2xl shadow-xl max-w-2xl mx-auto">
+        
+        <!-- Header --><div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Milk Quality Classifier</h1>
+            <p class="text-gray-500 mt-2">Enter the properties of the milk sample to predict its quality.</p>
+        </div>
+
+        <!-- Input Form --><form id="milk-form">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
+
+                <!-- pH Slider --><div>
+                    <label for="ph" class="block text-sm font-medium text-gray-700">pH Level</label>
+                    <div class="flex items-center gap-3 mt-2">
+                        <input type="range" id="ph" name="ph" min="3.0" max="10.0" value="6.5" step="0.1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <output id="ph-output" class="text-gray-600 font-semibold w-12 text-right">6.5</output>
+                    </div>
+                </div>
+
+                <!-- Temperature Slider --><div>
+                    <label for="temperature" class="block text-sm font-medium text-gray-700">Temperature (°C)</label>
+                    <div class="flex items-center gap-3 mt-2">
+                        <input type="range" id="temperature" name="temperature" min="0" max="100" value="38" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <output id="temperature-output" class="text-gray-600 font-semibold w-12 text-right">38°C</output>
+                    </div>
+                </div>
+
+                <!-- Taste Toggle --><div>
+                    <label class="block text-sm font-medium text-gray-700">Taste</label>
+                    <div class="mt-2 flex rounded-lg shadow-sm binary-toggle" data-input-name="taste">
+                        <button type="button" data-value="1" class="flex-1 px-4 py-2 rounded-l-lg font-medium transition-colors">Good</button>
+                        <button type="button" data-value="0" class="flex-1 px-4 py-2 rounded-r-lg font-medium transition-colors border-l border-gray-200">Bad</button>
+                    </div>
+                    <input type="hidden" name="taste" id="taste-input" value="1">
+                </div>
+
+                <!-- Odor Toggle --><div>
+                    <label class="block text-sm font-medium text-gray-700">Odor</label>
+                    <div class="mt-2 flex rounded-lg shadow-sm binary-toggle" data-input-name="odor">
+                        <button type="button" data-value="1" class="flex-1 px-4 py-2 rounded-l-lg font-medium transition-colors">Good</button>
+                        <button type="button" data-value="0" class="flex-1 px-4 py-2 rounded-r-lg font-medium transition-colors border-l border-gray-200">Bad</button>
+                    </div>
+                    <input type="hidden" name="odor" id="odor-input" value="1">
+                </div>
+
+                <!-- Fat Toggle --><div>
+                    <label class="block text-sm font-medium text-gray-700">Fat Content</label>
+                    <div class="mt-2 flex rounded-lg shadow-sm binary-toggle" data-input-name="fat">
+                        <button type="button" data-value="1" class="flex-1 px-4 py-2 rounded-l-lg font-medium transition-colors">High</button>
+                        <button type="button" data-value="0" class="flex-1 px-4 py-2 rounded-r-lg font-medium transition-colors border-l border-gray-200">Low</button>
+                    </div>
+                    <input type="hidden" name="fat" id="fat-input" value="1">
+                </div>
+
+                <!-- Turbidity Toggle --><div>
+                    <label class="block text-sm font-medium text-gray-700">Turbidity</label>
+                    <div class="mt-2 flex rounded-lg shadow-sm binary-toggle" data-input-name="turbidity">
+                        <button type="button" data-value="1" class="flex-1 px-4 py-2 rounded-l-lg font-medium transition-colors">High</button>
+                        <button type="button" data-value="0" class="flex-1 px-4 py-2 rounded-r-lg font-medium transition-colors border-l border-gray-200">Low</button>
+                    </div>
+                    <input type="hidden" name="turbidity" id="turbidity-input" value="1">
+                </div>
+
+                <!-- Color Picker --><div class="md:col-span-2 mt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Color (Select a shade)</label>
+                    <!-- The color values, now all shades of white --><div id="color-picker" class="flex flex-wrap justify-center gap-2 md:gap-3">
+                        <div data-value="240" style="background-color: rgb(240, 240, 240);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="245" style="background-color: rgb(245, 245, 245);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="246" style="background-color: rgb(246, 246, 246);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="247" style="background-color: rgb(247, 247, 247);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="248" style="background-color: rgb(248, 248, 248);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="250" style="background-color: rgb(250, 250, 250);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="253" style="background-color: rgb(253, 253, 253);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                        <div data-value="254" style="background-color: rgb(254, 254, 254);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300 selected"></div>
+                        <div data-value="255" style="background-color: rgb(255, 255, 255);" class="color-block h-10 w-10 md:h-12 md:w-12 rounded-lg cursor-pointer transition-all duration-200 border border-gray-300"></div>
+                    </div>
+                    <input type="hidden" name="color" id="color-input" value="254">
+                </div>
+            </div>
+
+            <!-- Submit Button --><div class="mt-8">
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 transition-colors duration-300 shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Classify Quality
+                </button>
+            </div>
+        </form>
+
+        <!-- Result Display Area --><div id="result-container" class="hidden mt-8 text-center">
+            <h2 class="text-lg font-medium text-gray-600">Predicted Quality:</h2>
+            <div id="result-badge" class="mt-2 inline-flex items-center px-6 py-2 rounded-full text-2xl font-bold">
+                <span id="result-text"></span>
+            </div>
+        </div>
+
+    </div>
+            </button>
+
+            <div x-show="open" x-transition class="mt-4 p-4 bg-white border rounded-lg shadow-inner">
+                <ul class="list-disc list-inside space-y-2 text-gray-700">
+                    <li><strong>pH Level:</strong> Measures the acidity or alkalinity of the milk. (Typical range: 6.4 - 6.8).</li>
+                    <li><strong>Temperature:</strong> The storage temperature of the milk. Higher temperatures can lead to spoilage.</li>
+                    <li><strong>Taste:</strong> A binary check for whether the milk tastes normal (Good) or sour/off (Bad).</li>
+                    <li><strong>Odor:</strong> A binary check for whether the milk smells normal (Good) or foul/sour (Bad).</li>
+                    <li><strong>Fat Content:</strong> Indicates the fat level (High or Low).</li>
+                    <li><strong>Turbidity:</strong> Measures the cloudiness of the milk. High turbidity can sometimes indicate bacterial growth.</li>
+                    <li><strong>Color:</strong> Select the shade that best matches the milk sample. The shades correspond to the values: 240, 245, 246, 247, 248, 250, 253, 254, or 255.</li>
+                </ul>
+            </div>
+        </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('milk-form');
+            const resultContainer = document.getElementById('result-container');
+            const resultBadge = document.getElementById('result-badge');
+            const resultText = document.getElementById('result-text');
+
+            // 1. Handle Slider Value Display
+            const phInput = document.getElementById('ph');
+            const phOutput = document.getElementById('ph-output');
+            phInput.oninput = () => phOutput.textContent = phInput.value;
+
+            const tempInput = document.getElementById('temperature');
+            const tempOutput = document.getElementById('temperature-output');
+            tempInput.oninput = () => tempOutput.textContent = `${tempInput.value}°C`;
+
+            // 2. Handle Binary Toggles
+            document.querySelectorAll('.binary-toggle').forEach(toggleGroup => {
+                const inputName = toggleGroup.dataset.inputName;
+                const hiddenInput = document.getElementById(`${inputName}-input`);
+                
+                // Set initial active state based on hidden input value
+                const initialValue = hiddenInput.value;
+                toggleGroup.querySelectorAll('button').forEach(button => {
+                    if (button.dataset.value === initialValue) {
+                        button.classList.add('active');
+                    }
+                    button.addEventListener('click', () => {
+                        // Remove 'active' from sibling
+                        // toggleGroup.querySelector('button.active').classList.remove('active'); // <-- This line was brittle
+                        
+                        // --- NEW, SAFER LOGIC ---
+                        // 1. Remove 'active' from ALL buttons in this group
+                        toggleGroup.querySelectorAll('button').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+
+                        // 2. Add 'active' to the specific button that was clicked
+                        button.classList.add('active');
+
+                        // 3. Update hidden input value
+                        hiddenInput.value = button.dataset.value;
+                    });
+                });
+            });
+
+            // 3. Handle Color Picker
+            const colorPicker = document.getElementById('color-picker');
+            const colorInput = document.getElementById('color-input');
+            
+            // Set initial selected color
+            const initialColorValue = colorInput.value;
+            colorPicker.querySelectorAll('.color-block').forEach(block => {
+                if (block.dataset.value === initialColorValue) {
+                    block.classList.add('selected');
+                }
+
+                block.addEventListener('click', () => {
+                    // Remove 'selected' from currently selected
+                    const currentSelected = colorPicker.querySelector('.color-block.selected');
+                    if (currentSelected) {
+                        currentSelected.classList.remove('selected');
+                    }
+                    // Add 'selected' to clicked block
+                    block.classList.add('selected');
+                    // Update hidden input value
+                    colorInput.value = block.dataset.value;
+                });
+            });
+
+            // 4. Handle Form Submission
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault(); // Stop form from reloading page
+                
+                const submitButton = form.querySelector('button[type="submit"]');
+
+                // Collect all form data
+                const formData = new FormData(form);
+                const inputs = {
+                    ph: parseFloat(formData.get('ph')),
+                    temperature: parseInt(formData.get('temperature')),
+                    taste: parseInt(formData.get('taste')),
+                    odor: parseInt(formData.get('odor')),
+                    fat: parseInt(formData.get('fat')),
+                    turbidity: parseInt(formData.get('turbidity')),
+                    color: parseInt(formData.get('color')),
+                };
+
+                // Set loading state
+                submitButton.disabled = true;
+                submitButton.textContent = 'Classifying...';
+                resultContainer.classList.add('hidden'); // Hide old results
+
+                try {
+                    // Call your Flask API
+                    const response = await fetch('http://127.0.0.1:5000/predict', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(inputs)
+                    });
+
+                    if (!response.ok) {
+                        // Handle server errors (e.g., 500, 400)
+                        throw new Error(`API Error: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+
+                    if (result.error) {
+                        // Handle errors returned from the API logic
+                        throw new Error(result.error);
+                    }
+                    
+                    // Display the successful result
+                    displayResult(result.quality);
+
+                } catch (error) {
+                    // Handle network errors or API errors
+                    console.error('Prediction failed:', error);
+                    displayResult('Error: Could not get prediction', 'error');
+                } finally {
+                    // Re-enable button regardless of success or failure
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Classify Quality';
+                }
+            });
+            
+            // 5. Function to update the UI with the result
+            function displayResult(prediction, type = 'success') {
+                resultText.textContent = prediction;
+
+                // Clear old color classes
+                resultBadge.classList.remove('bg-green-100', 'text-green-800', 'bg-yellow-100', 'text-yellow-800', 'bg-red-100', 'text-red-800');
+
+                // Add new color classes based on prediction or error
+                if (type === 'error') {
+                    resultBadge.classList.add('bg-red-100', 'text-red-800');
+                } else if (prediction === 'High') {
+                    resultBadge.classList.add('bg-green-100', 'text-green-800');
+                } else if (prediction === 'Medium') {
+                    resultBadge.classList.add('bg-yellow-100', 'text-yellow-800');
+                } else { // Low
+                    resultBadge.classList.add('bg-red-100', 'text-red-800');
+                }
+
+                // Show the result container
+                resultContainer.classList.remove('hidden');
+            }
+        });
+    </script>
+
+</body>
+</html>
+
+
