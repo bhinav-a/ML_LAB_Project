@@ -9,7 +9,7 @@ app = Flask(__name__)
 CORS(app)
 
 # Load the model
-model = pickle.load(open('milk_model.pkl', 'rb')) # Make sure this filename is correct
+model = pickle.load(open('RF_model.pkl', 'rb')) # Make sure this filename is correct
 
 # 2. CHANGE this route
 @app.route('/')
